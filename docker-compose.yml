@@ -1,0 +1,39 @@
+# Lab 4: multi-container app with a user-defined network and a named volume
+name: dairy
+
+services:
+  api:
+    build: ./backend
+    image: dairy-api:${IMAGE_TAG:-1.0.0}
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-token}
+      ENABLE_FAULT_INJECTION: "true"          # lets Lab 8 produce 5xx errors on purpose
+    volumes:
+      - dairy-data:/data                       # storage: entries survive container restarts
+    networks: [dairy-net]
+    ports:
+      - "${API_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: dairy-web:${IMAGE_TAG:-1.0.0}
+    environment:
+      API_HOST: api                            # networking: Docker DNS resolves the service name
+      API_PORT: "3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [dairy-net]
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    restart: unless-stopped
+
+networks:
+  dairy-net:
+    driver: bridge
+
+volumes:
+  dairy-data:

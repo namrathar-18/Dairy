@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dairy-web
+  namespace: dairy
+  labels: { app: dairy, tier: web }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: dairy, tier: web }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # zero-downtime rolling update
+  template:
+    metadata:
+      labels: { app: dairy, tier: web }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: web
+          image: dairy-web:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080, name: http }]
+          envFrom:
+            - configMapRef: { name: dairy-config }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dairy-web
+  namespace: dairy
+spec:
+  type: NodePort
+  selector: { app: dairy, tier: web }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 30080 }

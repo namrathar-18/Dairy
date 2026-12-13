@@ -1,0 +1,23 @@
+{{- if .Values.cronjob.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-stats-report
+  labels:
+    {{- include "dairy.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjob.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: report
+              image: {{ .Values.cronjob.image }}
+              args: ["-fsS", "http://{{ .Release.Name }}-api:{{ .Values.api.port }}/api/stats"]
+{{- end }}

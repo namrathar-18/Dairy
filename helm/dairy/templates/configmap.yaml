@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "dairy.labels" . | nindent 4 }}
+data:
+  PORT: {{ .Values.api.port | quote }}
+  DATA_DIR: /data
+  APP_NAME: {{ .Values.config.appName | quote }}
+  API_HOST: {{ .Release.Name }}-api
+  API_PORT: {{ .Values.api.port | quote }}

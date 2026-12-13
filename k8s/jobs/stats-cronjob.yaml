@@ -1,0 +1,21 @@
+# Lab 6: CronJob - every minute, call the API and print the diary statistics
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dairy-stats-report
+  namespace: dairy
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: report
+              image: curlimages/curl:8.10.1
+              args: ["-fsS", "http://dairy-api:3000/api/stats"]

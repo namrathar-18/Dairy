@@ -1,0 +1,90 @@
+# Lab 7: CI/CD - build, push to GitHub Container Registry, then deploy (ephemeral runner) and verify
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:latest
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:latest
+
+  deploy:
+    name: Deploy and verify
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run the pushed images
+        run: |
+          API=${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:${{ github.sha }}
+          WEB=${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:${{ github.sha }}
+          docker network create dairy-net
+          docker run -d --name api --network dairy-net -v dairy-data:/data "$API"
+          docker run -d --name web --network dairy-net -p 8080:8080 "$WEB"
+      - name: Verify deployment
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:8080/api/health && break
+            echo "waiting for app ($i)"; sleep 3
+          done
+          curl -fsS http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/api/stats
+      - name: Logs on failure
+        if: failure()
+        run: docker logs api; docker logs web

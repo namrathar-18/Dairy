@@ -1,0 +1,32 @@
+groups:
+  - name: dairy-alerts
+    rules:
+      - alert: DairyApiDown
+        expr: up{job="dairy-api"} == 0
+        for: 20s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Dairy API is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for more than 20 seconds."
+
+      - alert: DairyHighErrorRate
+        expr: |
+          sum(rate(dairy_http_requests_total{status_code=~"5.."}[1m]))
+            / sum(rate(dairy_http_requests_total[1m])) > 0.05
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of Dairy API requests are failing"
+          description: "5xx ratio is {{ $value | humanizePercentage }} over the last minute."
+
+      - alert: DairyHighLatency
+        expr: |
+          histogram_quantile(0.95, sum(rate(dairy_http_request_duration_seconds_bucket[1m])) by (le)) > 0.5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency above 500 ms"
+          description: "95th percentile latency is {{ $value }} seconds."

@@ -1,0 +1,8 @@
+node_modules/
+backend/data/
+data/
+*.log
+.env
+.DS_Store
+dairy-api-oci.tar
+kubeconfig-helm.yaml

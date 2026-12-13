@@ -1,0 +1,5 @@
+Dairy {{ .Chart.AppVersion }} installed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Open the app locally:
+  kubectl port-forward svc/{{ .Release.Name }}-web 8090:{{ .Values.web.service.port }} -n {{ .Release.Namespace }}
+  then browse to http://localhost:8090

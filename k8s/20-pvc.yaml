@@ -1,0 +1,11 @@
+# Storage for entries.json (minikube provisions it with the default StorageClass)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dairy-data
+  namespace: dairy
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dairy - your private diary</title>
+  <meta name="description" content="Dairy is a simple personal diary. Write entries, tag moods, search and export.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Dairy</h1>
+      <p>Write down today before it turns into yesterday.</p>
+    </div>
+    <button id="theme-toggle" class="ghost" type="button" aria-label="Switch between light and dark theme">Dark mode</button>
+  </header>
+
+  <main class="layout">
+    <!-- Write / edit an entry -->
+    <section class="write" aria-labelledby="form-title">
+      <h2 id="form-title">New entry</h2>
+      <div id="entry-form" role="group" aria-labelledby="form-title">
+        <label for="f-date">Date</label>
+        <input id="f-date" type="date">
+
+        <label for="f-title">Title</label>
+        <input id="f-title" type="text" maxlength="120" placeholder="What was today about?">
+
+        <fieldset>
+          <legend>Mood</legend>
+          <div id="mood-picker" class="moods"></div>
+        </fieldset>
+
+        <label for="f-content">Entry</label>
+        <textarea id="f-content" rows="8" maxlength="5000" placeholder="Start writing..."></textarea>
+        <div class="counter"><span id="word-count">0 words</span></div>
+
+        <label for="f-tags">Tags (comma separated)</label>
+        <input id="f-tags" type="text" placeholder="college, devops, family">
+
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="save-btn" type="button" class="primary">Save entry</button>
+          <button id="cancel-btn" type="button" class="ghost" hidden>Cancel edit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Browse entries -->
+    <section class="read" aria-labelledby="list-title">
+      <h2 id="list-title" class="sr-only">Your entries</h2>
+      <div id="stats" class="stats" aria-live="polite"></div>
+
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search your entries" aria-label="Search entries">
+        <select id="mood-filter" aria-label="Filter by mood"><option value="">All moods</option></select>
+        <a id="export-link" class="button ghost" href="/api/export" download>Export JSON</a>
+      </div>
+
+      <ol id="entries" class="entries"></ol>
+      <p id="empty" class="empty" hidden></p>
+    </section>
+  </main>
+
+  <footer class="foot"><span id="api-status">Checking API...</span></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

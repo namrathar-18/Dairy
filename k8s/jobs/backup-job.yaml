@@ -1,0 +1,32 @@
+# Lab 6: one-off Job - copies entries.json into /data/backups on the same volume
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dairy-backup
+  namespace: dairy
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              ts=$(date +%Y%m%d-%H%M%S)
+              mkdir -p /data/backups
+              if [ -f /data/entries.json ]; then
+                cp /data/entries.json /data/backups/entries-$ts.json
+                echo "Backup written: entries-$ts.json"
+              else
+                echo "No entries yet - nothing to back up"
+              fi
+              ls -l /data/backups
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: dairy-data }

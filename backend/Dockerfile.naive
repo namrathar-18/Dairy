@@ -1,0 +1,7 @@
+# Un-optimised version for the size comparison in Lab 3 (do NOT deploy this one)
+FROM node:20
+WORKDIR /app
+COPY . .
+RUN npm install
+EXPOSE 3000
+CMD ["node", "server.js"]

@@ -1,0 +1,12 @@
+# Lab 6: non-secret configuration, injected into both Deployments as environment variables
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dairy-config
+  namespace: dairy
+data:
+  PORT: "3000"
+  DATA_DIR: /data
+  APP_NAME: Dairy
+  API_HOST: dairy-api      # the web (nginx) pod proxies /api to this Service name
+  API_PORT: "3000"

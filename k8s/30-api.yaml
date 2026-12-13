@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dairy-api
+  namespace: dairy
+  labels: { app: dairy, tier: api }
+spec:
+  replicas: 1                      # one writer for the file-based store; scale the stateless web tier instead
+  selector:
+    matchLabels: { app: dairy, tier: api }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: dairy, tier: api }
+    spec:
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+      containers:
+        - name: api
+          image: dairy-api:1.0.0
+          imagePullPolicy: IfNotPresent          # image is loaded into minikube, not pulled
+          ports: [{ containerPort: 3000, name: http }]
+          envFrom:
+            - configMapRef: { name: dairy-config }
+          env:
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef: { name: dairy-secret, key: ADMIN_TOKEN }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: dairy-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dairy-api
+  namespace: dairy
+spec:
+  type: ClusterIP
+  selector: { app: dairy, tier: api }
+  ports:
+    - { name: http, port: 3000, targetPort: http }
