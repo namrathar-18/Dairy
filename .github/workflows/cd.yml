@@ -1,4 +1,5 @@
-# Lab 7: CI/CD - build, push to GitHub Container Registry, then deploy (ephemeral runner) and verify
+# Lab 7: CI/CD - build, push to Docker Hub, then deploy (ephemeral runner) and verify
+# Needs one repository secret: DOCKERHUB_TOKEN (a Docker Hub access token with Read & Write)
 name: CD
 
 on:
@@ -7,8 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  REGISTRY: ghcr.io
-  OWNER: ${{ github.repository_owner }}
+  DOCKERHUB_USER: namrathar18
 
 jobs:
   test:
@@ -31,31 +31,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ env.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build and push API image
         uses: docker/build-push-action@v6
         with:
           context: backend
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:latest
+            ${{ env.DOCKERHUB_USER }}/dairy-api:${{ github.sha }}
+            ${{ env.DOCKERHUB_USER }}/dairy-api:latest
       - name: Build and push web image
         uses: docker/build-push-action@v6
         with:
           context: frontend
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:latest
+            ${{ env.DOCKERHUB_USER }}/dairy-web:${{ github.sha }}
+            ${{ env.DOCKERHUB_USER }}/dairy-web:latest
 
   deploy:
     name: Deploy and verify
@@ -63,17 +61,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
     steps:
-      - uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Run the pushed images
         run: |
-          API=${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-api:${{ github.sha }}
-          WEB=${{ env.REGISTRY }}/${{ env.OWNER }}/dairy-web:${{ github.sha }}
+          API=${{ env.DOCKERHUB_USER }}/dairy-api:${{ github.sha }}
+          WEB=${{ env.DOCKERHUB_USER }}/dairy-web:${{ github.sha }}
           docker network create dairy-net
           docker run -d --name api --network dairy-net -v dairy-data:/data "$API"
           docker run -d --name web --network dairy-net -p 8080:8080 "$WEB"
